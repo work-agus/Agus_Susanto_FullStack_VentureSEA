@@ -1,0 +1,8 @@
+$kind: http-request
+name: Get ticket
+method: GET
+url: '{{baseUrl}}/tickets/:ticket_id'
+order: 3000
+pathVariables:
+  - key: ticket_id
+    value: '{{ticketId}}'

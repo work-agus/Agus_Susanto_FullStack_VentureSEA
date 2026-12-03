@@ -1,0 +1,15 @@
+$kind: http-request
+name: Chat
+method: POST
+url: '{{baseUrl}}/assistant/chat'
+order: 1000
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "message": "Summarize open tickets for my team",
+      "conversation_id": null
+    }

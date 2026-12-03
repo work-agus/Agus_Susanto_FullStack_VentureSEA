@@ -1,0 +1,17 @@
+$kind: http-request
+name: Close ticket
+method: POST
+url: '{{baseUrl}}/tickets/:ticket_id/close'
+order: 5000
+pathVariables:
+  - key: ticket_id
+    value: '{{ticketId}}'
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "reason": "Resolved after password reset"
+    }

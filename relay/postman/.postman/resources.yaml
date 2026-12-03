@@ -1,0 +1,7 @@
+# Use this workspace to collaborate
+workspace:
+  id: 2879c91f-4b00-4e77-a415-11cb27b3eb27
+
+localResources:
+  environments:
+    - ../environments/Local.environment.yaml

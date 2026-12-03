@@ -1,0 +1,14 @@
+# Triage
+
+Analyzed problems:
+
+| No | Scope | Level | Location | Problem | Impact | Solution | Status |
+|----|-------|-------|----------|---------|--------|----------|--------|
+| 1 | Auth | Critical | backend/app/services/auth_service.py:42 | JWT decodes the token without signature verification. | Anyone can intercept and forge a token. | Enable signature verification (`jwt.decode` with the secret and HS256). | Fixed |
+| 2 | Auth | Critical | backend/app/services/auth_service.py:33-54 | `x-user-id` header bypasses authentication. | Any unauthenticated request that sends `x-user-id = 5` can impersonate admin access. | Completely remove the `x-user-id` fallback. | Fixed |
+| 3 | AuthZ | Critical | backend/app/services/ticket_service.py:15-67 | Some APIs (`get_ticket`, `add_note`, and `close_ticket`) never check `team_id`. | Anyone other than admin could access resources they should not access. | Add a `team_id` check for every query to enforce ownership (return 404 when access is not allowed). | Fixed |
+| 4 | SQL Injection | Critical | backend/app/repositories/ticket_repo.py:14-30 | `search_tickets` puts `q` directly into the SQL string in `LIKE`. | Anyone can bypass the query by adding `OR 1=1` to dump all ticket data. | Use parameterized queries. | Fixed |
+| 5 | Password Hashing (Defer) | High | backend/app/db.py:129 | It still uses the MD5 hashing algorithm. | When the data is leaked including the password hash, anyone can crack the MD5 hash to get the readable actual password. | Use a stronger hash algorithm such as SHA256. | Fixed (partial) — switched from MD5 to SHA256. Full migration (salted hashing like bcrypt, plus resetting existing hashes) is deferred because it would break the existing system without a proper migration plan. |
+| 6 | Debug | High | backend/app/main.py:21, 38-42 | Debug mode is active. | Leaks critical internal information to an attacker if an error occurs. | Set `debug=False` and stop returning tracebacks in error responses. | Fixed |
+| 7 | Dockerfile | Medium | backend/Dockerfile:1 | Uses `python:latest`, so the image is not pinned and not reproducible. | A rebuild can silently pull a new Python version and break the app, or pull a vulnerable version without knowing it. | Pin a specific version, for example `python:3.12-slim`. | Fixed (Part C) — now `python:3.12-slim`. |
+| 8 | Dockerfile | High | backend/Dockerfile:3,7 | `COPY . .` copies everything into the image, and the container runs `uvicorn --reload` as root with no `.dockerignore` or non-root user. | Secrets and local data (`.env`, `relay.db`, `.venv`) can be baked into the image and leaked, and `--reload` is unsafe for production. | Add a `.dockerignore` (exclude `.env`, `.venv`, `relay.db`), remove `--reload`, and run as a non-root user. | Fixed (Part C) — added `.dockerignore`, removed `--reload`, runs as a non-root user. |

@@ -1,0 +1,101 @@
+name: ci-cd
+
+# Pull request: run the tests only.
+# Push to main: run the tests, deploy to staging, then deploy the same image to production
+# (production waits for approval, set on the GitHub "production" environment).
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "./backend[dev]"
+      - run: cd backend && pytest
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: cd frontend && npm ci && npm run build
+
+  deploy-staging:
+    needs: test
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    environment: staging
+    permissions:
+      id-token: write # passwordless Azure login (OIDC), no stored Azure password
+      contents: read
+    env:
+      IMAGE: ${{ vars.ACR_NAME }}.azurecr.io/relay-api:${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Build and push image (tagged with the commit, built once)
+        run: |
+          az acr login --name ${{ vars.ACR_NAME }}
+          docker build -t $IMAGE backend
+          docker push $IMAGE
+      - name: Deploy API
+        run: az containerapp update --name ${{ vars.API_APP_NAME }} --resource-group ${{ vars.RESOURCE_GROUP }} --image $IMAGE
+      - name: Smoke test
+        run: curl --fail --retry 10 --retry-delay 6 --retry-connrefused ${{ vars.API_URL }}/health
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build web
+        run: cd frontend && npm ci && npm run build
+        env:
+          VITE_API_URL: ${{ vars.API_URL }}
+      - uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ secrets.SWA_TOKEN }}
+          action: upload
+          app_location: frontend/dist
+          skip_app_build: true
+
+  deploy-production:
+    needs: deploy-staging
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      IMAGE: ${{ vars.ACR_NAME }}.azurecr.io/relay-api:${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Deploy API (same image that passed staging)
+        run: az containerapp update --name ${{ vars.API_APP_NAME }} --resource-group ${{ vars.RESOURCE_GROUP }} --image $IMAGE
+      - name: Smoke test
+        run: curl --fail --retry 10 --retry-delay 6 --retry-connrefused ${{ vars.API_URL }}/health
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build web
+        run: cd frontend && npm ci && npm run build
+        env:
+          VITE_API_URL: ${{ vars.API_URL }}
+      - uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ secrets.SWA_TOKEN }}
+          action: upload
+          app_location: frontend/dist
+          skip_app_build: true

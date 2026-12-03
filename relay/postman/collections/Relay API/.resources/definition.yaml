@@ -1,0 +1,18 @@
+$kind: collection
+name: Relay API
+description: |-
+  Internal support ticket tracker API for Relay.
+  Run Local environment against uvicorn (default http://127.0.0.1:8000).
+  Call Auth/Login first so the JWT is saved into {{token}}.
+variables:
+  - key: baseUrl
+    value: 'http://127.0.0.1:8000'
+  - key: token
+    value: ''
+  - key: ticketId
+    value: '1'
+auth:
+  type: bearer
+  credentials:
+    - key: token
+      value: '{{token}}'
