@@ -1,9 +1,0 @@
-$kind: http-request
-name: Search tickets
-method: GET
-url: '{{baseUrl}}/tickets/search?q=password'
-order: 2000
-queryParams:
-  - key: q
-    value: password
-    description: Substring matched against ticket title and body

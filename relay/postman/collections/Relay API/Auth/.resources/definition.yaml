@@ -1,6 +1,0 @@
-$kind: collection
-name: Auth
-description: Login and session.
-order: 2000
-auth:
-  type: noauth

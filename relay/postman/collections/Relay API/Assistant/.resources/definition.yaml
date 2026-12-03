@@ -1,9 +1,0 @@
-$kind: collection
-name: Assistant
-description: Ticket assistant chat (assignment Part B; currently returns 501).
-order: 4000
-auth:
-  type: bearer
-  credentials:
-    - key: token
-      value: '{{token}}'

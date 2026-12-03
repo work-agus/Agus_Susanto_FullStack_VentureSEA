@@ -1,9 +1,0 @@
-$kind: collection
-name: Tickets
-description: Ticket list, search, detail, notes, and close. Inherits bearer {{token}}.
-order: 3000
-auth:
-  type: bearer
-  credentials:
-    - key: token
-      value: '{{token}}'

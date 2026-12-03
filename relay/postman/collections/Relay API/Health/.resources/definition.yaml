@@ -1,6 +1,0 @@
-$kind: collection
-name: Health
-description: Liveness check (no auth).
-order: 1000
-auth:
-  type: noauth
